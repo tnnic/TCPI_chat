@@ -1,0 +1,48 @@
+name: Workspace
+
+name: CI
+
+on:
+    push:
+        branches: ["main", "master"]
+    pull_request:
+        branches: ["main", "master"]
+
+env:
+    CARGO_TERM_COLOR: always
+
+jobs:
+    fmt:
+        name: Rustfmt
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+            - uses: dtolnay/rust-toolchain@stable
+              with:
+                  components: rustfmt
+            - run: cargo fmt --all -- --check
+
+    clippy:
+        name: Clippy
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+            - uses: dtolnay/rust-toolchain@stable
+              with:
+                  components: clippy
+            # Кэширование зависимостей для ускорения
+            - uses: Swatinem/rust-cache@v2
+            # Сначала быстрая проверка на ошибки компиляции
+            - run: cargo check --workspace --all-targets
+            # Затем линтинг (можно убрать pedantic, если слишком шумно)
+            - run: cargo clippy --workspace --all-targets -- -D warnings -D clippy::pedantic
+
+    test:
+        name: Tests
+        runs-on: ubuntu-latest
+        needs: [fmt, clippy] # Запускаем тесты только если код чистый
+        steps:
+            - uses: actions/checkout@v4
+            - uses: dtolnay/rust-toolchain@stable
+            - uses: Swatinem/rust-cache@v2
+            - run: cargo test --workspace

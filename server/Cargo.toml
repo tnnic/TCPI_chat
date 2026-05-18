@@ -1,0 +1,7 @@
+[package]
+name = "chat_server"
+edition = "2024"
+version = "0.1.0"
+
+[dependencies]
+chat_common = { path = "../common"}
